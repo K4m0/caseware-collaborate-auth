@@ -21,6 +21,17 @@ unsupported token type, scope exceeding the grant, scope exceeding the caller's 
 For authorization code the negative cases are the ones that matter, so breadth here was
 genuinely useful.
 
+**Naming its own coverage gap.** When I asked whether tests existed, AI gave an accurate
+split rather than a flattering one: unit tests yes, automated integration tests no — the
+end-to-end verification had been manual curl calls, the design document's "run in CI with
+Testcontainers" line was a claim without code behind it, and `RedisDelegationPolicyStore`
+had zero automated coverage because every unit test used the in-memory fake. It proposed
+the `WebApplicationFactory` + Testcontainers test class that closed all three gaps: the
+OAuth response contract, HTTP status-code mapping, grants read from a real Redis written to
+directly, and revocation taking effect on the next request. The distinction it drew —
+"verified once by hand" versus "repeatable in CI" — is one an honest engineer makes and a
+demo-focused one skips.
+
 **Drafting prose.** The design document and this file were drafted with AI and edited by me.
 
 ---
@@ -34,7 +45,9 @@ after the vulnerable `2.0.0`. I had it fetch the actual GitHub advisory, which s
 first patched version was `2.7.5`. The pin was wrong by seven minor versions and would have
 left the vulnerability in place while looking resolved. This is the single most instructive
 failure of the session: the output was confident, well-formed, and wrong, and only checking
-the primary source caught it.
+the primary source caught it. The lesson stuck: when Testcontainers later pulled in a
+vulnerable `SSH.NET` transitively, the advisory was read first and the pin
+(`2026.0.0`) was right the first time.
 
 **A framework behavior it did not anticipate.** The first implementation read the `sub`
 claim directly off the validated principal. Nine tests failed. The cause was
@@ -48,6 +61,15 @@ it; review would not have.
 ones by putting `notBefore` in the future for normal tokens. Second attempt was correct. I
 mention it because it is the ordinary failure mode of unsupervised AI edits: local fix,
 non-local damage, and without a fast test suite you do not find out.
+
+**API drift in the integration tests.** The first draft of the Testcontainers test class
+used `ValueTask` for xUnit's `IAsyncLifetime` (correct for xUnit v3, wrong for the v2 this
+project uses) and a `RedisBuilder` constructor that is deprecated in the current
+Testcontainers release. Both are the same species of error: AI writing against whichever
+API version dominated its training data rather than the one actually installed. The
+compiler caught both immediately — which is the mitigation: in a statically typed language
+these mistakes are loud, but the same drift in a dynamically typed codebase would have
+reached runtime.
 
 **A diagram that parsed for the AI and not for me.** A Mermaid sequence diagram used a
 semicolon in message text. Semicolons are statement separators in Mermaid, so the diagram
@@ -125,7 +147,8 @@ as a number AI supplied and I believed.
 
 AI made this faster, mostly on the parts that were not the hard parts. Every consequential
 decision — RFC 8693 over a custom delegation scheme, the two-tier permission check, failing
-closed on a cache outage, which slice to implement — was mine, and the two real defects it
-introduced were both caught by tests rather than by reading its output. That is roughly the
+closed on a cache outage, which slice to implement, closing the integration-test gap rather
+than shipping a manually-verified demo — was mine, and the real defects it introduced were
+all caught by tests or the compiler rather than by reading its output. That is roughly the
 right division of labor for identity and authorization work: AI writes, tests verify, and a
 human owns anything that decides who gets access.
