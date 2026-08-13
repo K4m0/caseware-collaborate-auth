@@ -167,7 +167,7 @@ sequenceDiagram
     alt Grant exists and scope narrows
         TX-->>C: Token — sub=user, act=caller, 5 min TTL
         C->>DS: Call with narrowed token
-        DS->>DS: Validate locally; sees user as subject, caller as actor
+        DS->>DS: Validate locally — sees user as subject, caller as actor
     else No grant, or scope widens
         TX-->>C: 403 access_denied / 400 invalid_scope
     end
