@@ -1,0 +1,13 @@
+{
+  "name": "design-pdf-export",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "node export-pdf.mjs"
+  },
+  "dependencies": {
+    "marked": "^17.0.1",
+    "mermaid": "^11.12.2",
+    "puppeteer-core": "^24.35.0"
+  }
+}

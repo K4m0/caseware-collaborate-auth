@@ -6,3 +6,5 @@ obj/
 !.vscode/settings.json
 !.vscode/launch.json
 !.vscode/extensions.json
+tools/node_modules/
+tools/.design.html
