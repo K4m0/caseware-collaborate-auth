@@ -67,9 +67,15 @@ redis-cli DEL "delegation:firm-integrations-app:user-42"
 dotnet test
 ```
 
-Covers the issued token's subject/actor/audience/lifetime, scope narrowing against both the
-caller's own token and the delegation grant, revocation, and rejection of expired,
-wrong-audience, malformed, and missing caller tokens.
+**Unit** (14) — the exchange rules against an in-memory policy store: the issued token's
+subject/actor/audience/lifetime, scope narrowing against both the caller's own token and
+the delegation grant, revocation, and rejection of expired, wrong-audience, malformed, and
+missing caller tokens.
+
+**Integration** (6) — the real HTTP endpoint against a real Valkey instance started by
+Testcontainers (Docker required): the OAuth response contract, status-code mapping
+(200/400/401/403), `RedisDelegationPolicyStore` reading grants written directly to Redis,
+and revocation taking effect on the next request after the grant key is deleted.
 
 ## Scope of the implementation
 
