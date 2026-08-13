@@ -13,44 +13,21 @@ gets its own component.
 
 ```mermaid
 flowchart TB
-    subgraph Clients
-        FS[Firm staff browser]
-        EX[External client user browser]
-        CS[Client's own backend system]
-    end
+    FS[Firm staff] --> GW
+    EX[External users] --> GW
+    CS[Client backend] --> TX
 
-    subgraph Edge["Collaborate Auth Layer"]
-        GW[Auth Gateway<br/>OIDC relying party + federation broker]
-        TX["Token Exchange<br/>RFC 8693 · /oauth2/token/exchange"]
-        PDP[Authorization Service / PDP<br/>fine-grained decisions]
-    end
+    GW[Auth Gateway<br/>federation broker] <-->|OIDC / SAML| IDP[Central IdP<br/>Per-firm IdPs]
+    TX[Token Exchange<br/>RFC 8693] --> PDP
+    GW --> RS
+    TX -->|narrowed token| RS
 
-    subgraph Data
-        CACHE[(Redis<br/>permission + delegation projections)]
-        DB[(Collaborate DB<br/>roles · overrides · firm policy)]
-    end
+    RS[Resource Services<br/>Documents · Financials · Comments] -->|fine-grained| PDP[PDP]
+    PDP --> CACHE[(Redis<br/>projections)]
+    DB[(Collaborate DB<br/>roles · policy)] -->|change events| CACHE
 
-    subgraph IdPs
-        CW[Caseware central IdP<br/>OIDC]
-        FED[Per-firm SAML / OIDC IdPs]
-    end
-
-    subgraph Downstream["Resource Services"]
-        DOC[Document Service]
-        FIN[Financial Data API]
-        COM[Comments Service]
-    end
-
-    FS --> GW --> CW
-    EX --> GW --> FED
-    CS --> TX
-    GW -->|access token| Downstream
-    TX -->|narrowed token| Downstream
-    Downstream -->|validate signature + scope locally| Downstream
-    Downstream -->|fine-grained check| PDP
-    TX --> PDP
-    PDP --> CACHE
-    DB -->|change events: outbox / CDC| CACHE
+    classDef auth fill:#dde7f3,stroke:#41618f,stroke-width:1.5px
+    class GW,TX,PDP auth
 ```
 
 The **Auth Gateway** normalizes every upstream identity into one Collaborate token, so
